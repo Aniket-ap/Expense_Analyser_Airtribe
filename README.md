@@ -1,6 +1,6 @@
 # Expense analyser
 
-Run these commands inside the submission folder. Tested with Node.js v24.19.0.
+Run these commands from the project folder.
 
 ```sh
 npm ci
@@ -8,18 +8,27 @@ node Warmup.js
 node analyser.js
 ```
 
-## What did the warm-up print, and why?
+### What did the warm-up print?
 
-I predicted four lines, and the output matched: `undefined` (the hoisted `var a` starts as `undefined`), `99 1` (the alias shares the original array, while the spread copy keeps its first value), `3` (the third call increments the same counter), and `true false` (loose equality converts the string to a number, while strict equality checks types). In Part B, the first line still printed, then reading `b` before its `let` declaration raised `ReferenceError: Cannot access 'b' before initialization` because the binding was in its temporal dead zone.
+The four lines matched my prediction. The first line was `undefined` because JavaScript already knew about `var a` when it reached the log, but hadn't assigned it 5 yet.
 
-## Why did the loop finish before the callback?
+```text
+undefined
+99 1
+3
+true false
+```
 
-Node handed the filesystem work to libuv's worker pool, which used the operating system to read the file while JavaScript continued into the loop. The event loop could run the callback only after the current JavaScript finished, so `Loop finished` printed before `Async read finished`.
+In Part B, printing `b` before `let b = 10` caused a `ReferenceError` because `b` had no value I could read yet.
 
-## How does the tracker remember spending?
+### Why did the loop finish first?
 
-The returned function closes over the `spent` variable created by its call to `createBudgetTracker`. Each call to that tracker updates the same variable, so after spends of 300, 500 and 400, it remembers a total of 1200.
+Node used a background worker to read the file while JavaScript ran the loop. The callback had to wait until the loop and its log were done, so `Async read finished` came last.
 
-## What do the caret and the lockfile do?
+### How does the tracker remember each spend?
 
-The range `^4.18.1` allows compatible lodash releases from 4.18.1 up to but excluding 5.0.0. npm creates `package-lock.json` to record the resolved dependency tree and integrity hashes so `npm ci` can reproduce the installation.
+The function that `createBudgetTracker` returns can still use its own `spent` variable. That's a closure, so when I add Rs 500 after Rs 300, the tracker remembers I've spent Rs 800.
+
+### What do the caret and lockfile mean?
+
+With `^4.18.1`, npm can install lodash 4.18.1 or a newer 4.x release. The lockfile records the exact versions used, so anyone running `npm ci` gets the same ones.
